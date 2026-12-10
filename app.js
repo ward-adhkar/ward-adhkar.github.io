@@ -19,6 +19,12 @@
   let trigger = null;
   let toastTimer;
   const dialog = $('prayer-dialog');
+  const userAgent = navigator.userAgent || '';
+  const isIOS = /iPhone|iPad|iPod/i.test(userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isGoogleApp = isIOS && /\bGSA\//i.test(userAgent);
+  const walletRoute = $('wallet-route-dialog');
+  let walletRouteTrigger = null;
+  $('google-wallet-note').hidden = !isGoogleApp;
   const shortNames = { green: 'أخضر', navy: 'كحلي', mauve: 'موف', sand: 'رملي' };
   function persist() {
     try { localStorage.setItem(storageKey, JSON.stringify({ favorites: [...favorites], colors: choices, textSize: size })); } catch (_) { /* Reading and downloads continue if storage is blocked. */ }
@@ -129,6 +135,25 @@
     a.textContent = label; a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
     return a;
   }
+  function openWalletRoute(id, button) {
+    const card = byId.get(id);
+    const color = byColor.get(choices[id]);
+    if (!card || !color) return false;
+    const url = new URL(card.variants[color.id], location.href);
+    if (url.origin !== location.origin || url.protocol !== 'https:' || !url.pathname.endsWith('.pkpass')) return false;
+    walletRouteTrigger = button;
+    $('wallet-route-card').textContent = card.title + ' · ' + color.name;
+    $('wallet-route-url').value = url.href;
+    $('wallet-route-safari').href = url.href.replace(/^https:/, 'x-safari-https:');
+    $('wallet-route-safari').hidden = !isIOS;
+    $('wallet-route-direct').href = url.href;
+    $('wallet-route-direct').dataset.walletCard = id;
+    $('wallet-route-status').textContent = '';
+    openDialog(walletRoute);
+    walletRoute.scrollTop = 0;
+    $('close-wallet-route').focus({ preventScroll: true });
+    return true;
+  }
   function openPrayer(id, button) {
     const card = byId.get(id);
     if (!card) return;
@@ -186,6 +211,10 @@
   document.addEventListener('click', event => {
     const target = event.target;
     if (!target || typeof target.closest !== 'function') return;
+    const wallet = target.closest('a.wallet-button[data-wallet-card]');
+    if (wallet && isGoogleApp && !wallet.hasAttribute('data-wallet-direct') && !event.defaultPrevented && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) {
+      if (openWalletRoute(wallet.dataset.walletCard, wallet)) { event.preventDefault(); return; }
+    }
     const read = target.closest('[data-read-card]');
     if (read) { openPrayer(read.dataset.readCard, read); return; }
     const favorite = target.closest('[data-favorite]');
@@ -212,7 +241,7 @@
     if (trigger && !trigger.closest('[hidden]')) trigger.focus({ preventScroll: true });
     else $('show-favorites').focus({ preventScroll: true });
   });
-  for (const element of [dialog, $('share-dialog')]) element.addEventListener('click', event => {
+  for (const element of [dialog, $('share-dialog'), walletRoute]) element.addEventListener('click', event => {
     if (event.target !== element) return;
     const box = element.getBoundingClientRect();
     if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) closeDialog(element);
@@ -225,6 +254,18 @@
     catch (error) { if (error.name !== 'AbortError') announce('تقدر تنسخ الرابط من الخانة وتشاركه'); }
   });
   $('share-card').addEventListener('click', shareCard);
+  $('close-wallet-route').addEventListener('click', () => closeDialog(walletRoute));
+  walletRoute.addEventListener('close', () => walletRouteTrigger?.focus({ preventScroll: true }));
+  $('wallet-route-copy').addEventListener('click', async () => {
+    const field = $('wallet-route-url');
+    field.focus(); field.select();
+    const copied = await copyLink(field.value);
+    $('wallet-route-status').textContent = copied ? 'تم نسخ رابط بطاقتك. افتح Safari والصق الرابط في شريط العنوان، ثم اضغط «انتقال».' : 'حدد الرابط في الخانة واختر «نسخ»، ثم افتحه في Safari.';
+    if (!copied) { field.focus(); field.select(); }
+  });
+  $('wallet-route-safari').addEventListener('click', () => {
+    $('wallet-route-status').textContent = 'إذا ظهر طلب فتح Safari، اختر «فتح». إذا لم ينتقل المتصفح، استخدم «نسخ رابط البطاقة» بالأسفل.';
+  });
   $('copy-site').addEventListener('click', async () => { const url = new URL('./', location.href).href; if (!await copyLink(url)) fallbackShare(url); });
   function showReading() {
     $('reading-details').open = true;
@@ -232,9 +273,8 @@
   }
   $('text-smaller').addEventListener('click', () => { size = sizes[Math.max(0, sizes.indexOf(size) - 1)]; persist(); syncSize(); showReading(); });
   $('text-larger').addEventListener('click', () => { size = sizes[Math.min(sizes.length - 1, sizes.indexOf(size) + 1)]; persist(); syncSize(); showReading(); });
-  $('dialog-help').addEventListener('click', () => {
-    closeDialog(dialog); $('wallet-help').open = true;
-    $('wallet-help').querySelector('summary').focus();
+  $('dialog-help').addEventListener('click', event => {
+    if (current && openWalletRoute(current.id, $('dialog-help'))) event.preventDefault();
   });
   window.addEventListener('popstate', handleRoute);
   cards.forEach(card => syncColor(card.id)); syncFavorites(); syncSize(); handleRoute();
