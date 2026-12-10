@@ -167,7 +167,7 @@
       return p;
     });
     $('dialog-text').replaceChildren(...paragraphs);
-    const sources = [sourceLink(card.source, card.url)];
+    const sources = Array.isArray(card.sources) ? card.sources.map(source => sourceLink(source.label, source.url)) : [sourceLink(card.source, card.url)];
     if (card.extraSource) sources.push(sourceLink(card.extraSource.label, card.extraSource.url));
     if (id === 'kursi') sources.push(sourceLink('القراءة بعد الصلاة وعند النوم', 'https://binbaz.org.sa/fatwas/11594/فضل-قراءة-اية-الكرسي-عقب-الصلوات'));
     $('dialog-sources').replaceChildren(...sources);
