@@ -81,6 +81,10 @@
     const card = byId.get(id);
     const color = byColor.get(choices[id]);
     if (!card || !color) return;
+    const face = $('card-' + id).querySelector('.card-face');
+    face.style.setProperty('--card-bg', color.background);
+    face.style.setProperty('--card-fg', color.foreground);
+    face.style.setProperty('--card-label', color.label);
     const outerLink = document.querySelector(`[data-wallet-card="${id}"]`);
     outerLink.href = card.variants[color.id];
     outerLink.setAttribute('aria-label', `إضافة ${card.title} إلى Apple Wallet باللون ${color.name}`);
@@ -101,8 +105,14 @@
     $('preview-title').textContent = card.title;
     $('preview-label').textContent = card.encouragement.label;
     $('preview-copy').textContent = card.encouragement.value;
-    $('preview-art').src = card.artwork[color.id];
-    $('preview-art').alt = 'نص ' + card.title + ' باللون ' + color.name;
+    const art = $('preview-art');
+    art.alt = 'نص ' + card.title + ' باللون ' + color.name;
+    if (art.getAttribute('src') !== card.artwork[color.id]) {
+      art.style.visibility = 'hidden';
+      art.onload = () => { art.style.visibility = 'visible'; };
+      art.src = card.artwork[color.id];
+      if (art.complete && art.naturalWidth) art.style.visibility = 'visible';
+    }
   }
   function chooseColor(id, colorId) {
     if (!byId.has(id) || !byColor.has(colorId)) return;
@@ -143,11 +153,11 @@
       button.append(swatch, document.createTextNode(color.name));
       return button;
     }));
-    $('preview-details').open = false;
-    $('dialog-color-picker').open = false;
+    $('reading-details').open = false;
     dialog.querySelector('.source-details').open = false;
     syncColor(id); syncFavorites(); syncSize();
     openDialog(dialog); dialog.scrollTop = 0; $('dialog-body').scrollTop = 0;
+    palette.forEach(color => { const preload = new Image(); preload.src = card.artwork[color.id]; });
     $('close-dialog').focus({ preventScroll: true });
   }
   async function copyLink(url) {
@@ -185,8 +195,7 @@
       chooseColor(colorButton.dataset.card, colorButton.dataset.color);
       const picker = colorButton.closest('.color-picker');
       if (picker) { picker.open = false; picker.querySelector('summary').focus({ preventScroll: true }); }
-      const insidePicker = colorButton.closest('#dialog-color-picker');
-      if (insidePicker) { insidePicker.open = false; insidePicker.querySelector('summary').focus({ preventScroll: true }); }
+      if (colorButton.closest('#dialog-colors')) $('dialog-body').scrollTop = 0;
     }
   });
   document.querySelectorAll('.color-picker').forEach(picker => picker.addEventListener('toggle', () => {
@@ -217,8 +226,12 @@
   });
   $('share-card').addEventListener('click', shareCard);
   $('copy-site').addEventListener('click', async () => { const url = new URL('./', location.href).href; if (!await copyLink(url)) fallbackShare(url); });
-  $('text-smaller').addEventListener('click', () => { size = sizes[Math.max(0, sizes.indexOf(size) - 1)]; persist(); syncSize(); });
-  $('text-larger').addEventListener('click', () => { size = sizes[Math.min(sizes.length - 1, sizes.indexOf(size) + 1)]; persist(); syncSize(); });
+  function showReading() {
+    $('reading-details').open = true;
+    $('reading-details').scrollIntoView({ block: 'start', behavior: 'auto' });
+  }
+  $('text-smaller').addEventListener('click', () => { size = sizes[Math.max(0, sizes.indexOf(size) - 1)]; persist(); syncSize(); showReading(); });
+  $('text-larger').addEventListener('click', () => { size = sizes[Math.min(sizes.length - 1, sizes.indexOf(size) + 1)]; persist(); syncSize(); showReading(); });
   $('dialog-help').addEventListener('click', () => {
     closeDialog(dialog); $('wallet-help').open = true;
     $('wallet-help').querySelector('summary').focus();
