@@ -12,8 +12,8 @@
   const favorites = new Set(Array.isArray(saved.favorites) ? saved.favorites.filter(id => byId.has(id)) : []);
   const choices = {};
   for (const card of cards) choices[card.id] = byColor.has(saved.colors?.[card.id]) ? saved.colors[card.id] : 'green';
-  const sizes = [20, 23, 26, 29, 32];
-  let size = sizes.includes(saved.textSize) ? saved.textSize : 23;
+  const sizes = [18, 21, 24, 27, 30];
+  let size = sizes.includes(saved.textSize) ? saved.textSize : 21;
   let favoritesOnly = false;
   let current = null;
   let trigger = null;
@@ -89,6 +89,8 @@
     document.querySelector(`[data-color-name="${id}"]`).textContent = shortNames[color.id];
     document.querySelectorAll(`[data-color][data-card="${id}"]`).forEach(button => button.setAttribute('aria-pressed', String(button.dataset.color === color.id)));
     if (current?.id !== id) return;
+    $('dialog-color-name').textContent = color.name;
+    $('dialog-color-swatch').className = 'swatch swatch-' + color.id;
     $('dialog-wallet').href = card.variants[color.id];
     $('dialog-wallet').dataset.walletCard = id;
     $('dialog-wallet').setAttribute('aria-label', outerLink.getAttribute('aria-label'));
@@ -142,9 +144,10 @@
       return button;
     }));
     $('preview-details').open = false;
+    $('dialog-color-picker').open = false;
     dialog.querySelector('.source-details').open = false;
     syncColor(id); syncFavorites(); syncSize();
-    openDialog(dialog); dialog.scrollTop = 0;
+    openDialog(dialog); dialog.scrollTop = 0; $('dialog-body').scrollTop = 0;
     $('close-dialog').focus({ preventScroll: true });
   }
   async function copyLink(url) {
@@ -159,11 +162,8 @@
     if (!current) return;
     const url = new URL(location.pathname, location.origin);
     url.searchParams.set('card', current.id); url.searchParams.set('color', choices[current.id]);
-    if (navigator.share) {
-      try { await navigator.share({ title: 'وِرد — ' + current.title, url: url.href }); return; }
-      catch (error) { if (error.name === 'AbortError') return; }
-    }
-    if (!await copyLink(url.href)) fallbackShare(url.href);
+    fallbackShare(url.href);
+    $('native-share').hidden = typeof navigator.share !== 'function';
   }
   function handleRoute() {
     const url = new URL(location.href);
@@ -185,6 +185,8 @@
       chooseColor(colorButton.dataset.card, colorButton.dataset.color);
       const picker = colorButton.closest('.color-picker');
       if (picker) { picker.open = false; picker.querySelector('summary').focus({ preventScroll: true }); }
+      const insidePicker = colorButton.closest('#dialog-color-picker');
+      if (insidePicker) { insidePicker.open = false; insidePicker.querySelector('summary').focus({ preventScroll: true }); }
     }
   });
   document.querySelectorAll('.color-picker').forEach(picker => picker.addEventListener('toggle', () => {
@@ -208,6 +210,11 @@
   });
   $('close-share').addEventListener('click', () => closeDialog($('share-dialog')));
   $('copy-share').addEventListener('click', async () => { if (await copyLink($('share-url').value)) closeDialog($('share-dialog')); else { $('share-url').focus(); $('share-url').select(); } });
+  $('native-share').addEventListener('click', async () => {
+    if (typeof navigator.share !== 'function') return;
+    try { await navigator.share({ title: 'وِرد — بطاقة دعاء', url: $('share-url').value }); }
+    catch (error) { if (error.name !== 'AbortError') announce('تقدر تنسخ الرابط من الخانة وتشاركه'); }
+  });
   $('share-card').addEventListener('click', shareCard);
   $('copy-site').addEventListener('click', async () => { const url = new URL('./', location.href).href; if (!await copyLink(url)) fallbackShare(url); });
   $('text-smaller').addEventListener('click', () => { size = sizes[Math.max(0, sizes.indexOf(size) - 1)]; persist(); syncSize(); });
