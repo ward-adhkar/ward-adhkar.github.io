@@ -1,56 +1,221 @@
 (() => {
   'use strict';
-  const cards = window.WARD_CARDS;
-  const dialog = document.getElementById('prayer-dialog');
-  const title = document.getElementById('dialog-title');
-  const text = document.getElementById('dialog-text');
-  const sources = document.getElementById('dialog-sources');
-  const action = document.getElementById('dialog-action');
-  const time = document.getElementById('dialog-time');
-  let trigger;
+  const cards = window.WARD_CARDS || [];
+  const palette = window.WARD_PALETTE || [];
+  const byId = new Map(cards.map(card => [card.id, card]));
+  const byColor = new Map(palette.map(color => [color.id, color]));
+  const $ = id => document.getElementById(id);
+  const storageKey = 'ward-preferences-v1';
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch (_) { /* Preferences are optional. */ }
+  if (typeof saved !== 'object' || Array.isArray(saved)) saved = {};
+  const favorites = new Set(Array.isArray(saved.favorites) ? saved.favorites.filter(id => byId.has(id)) : []);
+  const choices = {};
+  for (const card of cards) choices[card.id] = byColor.has(saved.colors?.[card.id]) ? saved.colors[card.id] : 'green';
+  const sizes = [20, 23, 26, 29, 32];
+  let size = sizes.includes(saved.textSize) ? saved.textSize : 23;
+  let favoritesOnly = false;
+  let current = null;
+  let trigger = null;
+  let toastTimer;
+  const dialog = $('prayer-dialog');
+  const shortNames = { green: 'أخضر', navy: 'كحلي', mauve: 'موف', sand: 'رملي' };
+  function persist() {
+    try { localStorage.setItem(storageKey, JSON.stringify({ favorites: [...favorites], colors: choices, textSize: size })); } catch (_) { /* Reading and downloads continue if storage is blocked. */ }
+  }
+  function announce(message) {
+    $('status-message').textContent = message;
+    $('status-message').classList.add('visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => $('status-message').classList.remove('visible'), 3500);
+  }
+  function openDialog(element) {
+    if (element.open) return;
+    if (typeof element.showModal === 'function') element.showModal();
+    else element.setAttribute('open', '');
+  }
+  function closeDialog(element) {
+    if (typeof element.close === 'function') element.close();
+    else { element.removeAttribute('open'); element.dispatchEvent(new Event('close')); }
+  }
+  function favoriteLabel(card) {
+    return (favorites.has(card.id) ? 'إزالة ' : 'إضافة ') + card.title + (favorites.has(card.id) ? ' من المفضلة' : ' إلى المفضلة');
+  }
+  function syncFavorites() {
+    for (const card of cards) {
+      const button = document.querySelector(`[data-favorite="${card.id}"]`);
+      button.setAttribute('aria-pressed', String(favorites.has(card.id)));
+      button.setAttribute('aria-label', favoriteLabel(card));
+      $('card-' + card.id).hidden = favoritesOnly && !favorites.has(card.id);
+    }
+    $('favorites-count').textContent = favorites.size.toLocaleString('ar-SA');
+    $('favorites-empty').hidden = !favoritesOnly || favorites.size > 0;
+    if (current) {
+      $('dialog-favorite').setAttribute('aria-pressed', String(favorites.has(current.id)));
+      $('dialog-favorite').setAttribute('aria-label', favoriteLabel(current));
+    }
+  }
+  function toggleFavorite(id) {
+    if (!byId.has(id)) return;
+    const added = !favorites.has(id);
+    if (added) favorites.add(id); else favorites.delete(id);
+    persist(); syncFavorites();
+    announce(added ? 'حُفظت في مفضلتك على هذا الجهاز' : 'أُزيلت من المفضلة');
+  }
+  function setFilter(onlyFavorites) {
+    favoritesOnly = onlyFavorites;
+    $('show-all').classList.toggle('active', !onlyFavorites);
+    $('show-favorites').classList.toggle('active', onlyFavorites);
+    $('show-all').setAttribute('aria-pressed', String(!onlyFavorites));
+    $('show-favorites').setAttribute('aria-pressed', String(onlyFavorites));
+    syncFavorites();
+  }
+  function syncSize() {
+    dialog.style.setProperty('--reading-size', size + 'px');
+    $('text-smaller').disabled = size === sizes[0];
+    $('text-larger').disabled = size === sizes[sizes.length - 1];
+    $('text-size-label').textContent = size.toLocaleString('ar-SA');
+    $('text-size-label').setAttribute('aria-label', 'حجم خط الدعاء ' + size);
+  }
+  function syncColor(id) {
+    const card = byId.get(id);
+    const color = byColor.get(choices[id]);
+    if (!card || !color) return;
+    const outerLink = document.querySelector(`[data-wallet-card="${id}"]`);
+    outerLink.href = card.variants[color.id];
+    outerLink.setAttribute('aria-label', `إضافة ${card.title} إلى Apple Wallet باللون ${color.name}`);
+    const swatch = document.querySelector(`[data-selected-swatch="${id}"]`);
+    swatch.className = 'swatch swatch-' + color.id;
+    document.querySelector(`[data-color-name="${id}"]`).textContent = shortNames[color.id];
+    document.querySelectorAll(`[data-color][data-card="${id}"]`).forEach(button => button.setAttribute('aria-pressed', String(button.dataset.color === color.id)));
+    if (current?.id !== id) return;
+    $('dialog-wallet').href = card.variants[color.id];
+    $('dialog-wallet').dataset.walletCard = id;
+    $('dialog-wallet').setAttribute('aria-label', outerLink.getAttribute('aria-label'));
+    const preview = $('wallet-preview');
+    preview.style.setProperty('--preview-bg', color.background);
+    preview.style.setProperty('--preview-fg', color.foreground);
+    preview.style.setProperty('--preview-label', color.label);
+    $('preview-title').textContent = card.title;
+    $('preview-label').textContent = card.encouragement.label;
+    $('preview-copy').textContent = card.encouragement.value;
+    $('preview-art').src = card.artwork[color.id];
+    $('preview-art').alt = 'نص ' + card.title + ' باللون ' + color.name;
+  }
+  function chooseColor(id, colorId) {
+    if (!byId.has(id) || !byColor.has(colorId)) return;
+    choices[id] = colorId;
+    persist(); syncColor(id);
+    if (current?.id === id && new URL(location.href).searchParams.has('card')) {
+      const url = new URL(location.href); url.searchParams.set('color', colorId);
+      history.replaceState(null, '', url);
+    }
+    announce('لون بطاقتك: ' + byColor.get(colorId).name);
+  }
   function sourceLink(label, url) {
-    const link = document.createElement('a');
-    link.textContent = label;
-    link.href = url;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    return link;
+    const a = document.createElement('a');
+    a.textContent = label; a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    return a;
   }
   function openPrayer(id, button) {
-    const card = cards.find(item => item.id === id);
+    const card = byId.get(id);
     if (!card) return;
-    trigger = button;
-    title.textContent = card.title;
-    time.textContent = card.timing;
-    text.replaceChildren();
-    for (const paragraph of card.paragraphs) {
+    current = card; trigger = button || null;
+    $('dialog-title').textContent = card.title;
+    $('dialog-time').textContent = card.timing;
+    const paragraphs = card.paragraphs.map(paragraph => {
       const p = document.createElement('p');
       p.textContent = typeof paragraph === 'string' ? paragraph : paragraph.text + (paragraph.repeat ? ` (${paragraph.repeat})` : '');
-      if (paragraph.note) p.className = 'reading-note';
-      text.append(p);
-    }
-    sources.replaceChildren(sourceLink(card.source, card.url));
-    if (card.extraSource) sources.append(sourceLink(card.extraSource.label, card.extraSource.url));
-    const control = document.createElement(card.pass ? 'a' : 'button');
-    control.className = 'wallet-button';
-    if (card.pass) {
-      control.href = card.pass;
-      control.textContent = 'إضافة إلى Apple Wallet';
-    } else {
-      control.type = 'button';
-      control.disabled = true;
-      control.textContent = 'الإضافة إلى Wallet قريبًا';
-    }
-    action.replaceChildren(control);
-    dialog.showModal();
-    dialog.scrollTop = 0;
+      if (typeof paragraph === 'object' && paragraph.note) p.className = 'reading-note';
+      return p;
+    });
+    $('dialog-text').replaceChildren(...paragraphs);
+    const sources = [sourceLink(card.source, card.url)];
+    if (card.extraSource) sources.push(sourceLink(card.extraSource.label, card.extraSource.url));
+    if (id === 'kursi') sources.push(sourceLink('القراءة بعد الصلاة وعند النوم', 'https://binbaz.org.sa/fatwas/11594/فضل-قراءة-اية-الكرسي-عقب-الصلوات'));
+    $('dialog-sources').replaceChildren(...sources);
+    $('dialog-colors').replaceChildren(...palette.map(color => {
+      const button = document.createElement('button'); button.type = 'button'; button.className = 'color-option';
+      button.dataset.card = id; button.dataset.color = color.id;
+      const swatch = document.createElement('span'); swatch.className = 'swatch swatch-' + color.id;
+      button.append(swatch, document.createTextNode(color.name));
+      return button;
+    }));
+    $('preview-details').open = false;
+    dialog.querySelector('.source-details').open = false;
+    syncColor(id); syncFavorites(); syncSize();
+    openDialog(dialog); dialog.scrollTop = 0;
+    $('close-dialog').focus({ preventScroll: true });
   }
-  document.querySelectorAll('[data-read-card]').forEach(button => button.addEventListener('click', () => openPrayer(button.dataset.readCard, button)));
-  document.getElementById('close-dialog').addEventListener('click', () => dialog.close());
-  dialog.addEventListener('click', event => {
-    if (event.target !== dialog) return;
-    const box = dialog.getBoundingClientRect();
-    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+  async function copyLink(url) {
+    if (!navigator.clipboard?.writeText) return false;
+    try { await navigator.clipboard.writeText(url); announce('تم نسخ الرابط'); return true; } catch (_) { return false; }
+  }
+  function fallbackShare(url) {
+    $('share-url').value = url; openDialog($('share-dialog'));
+    $('share-url').focus(); $('share-url').select();
+  }
+  async function shareCard() {
+    if (!current) return;
+    const url = new URL(location.pathname, location.origin);
+    url.searchParams.set('card', current.id); url.searchParams.set('color', choices[current.id]);
+    if (navigator.share) {
+      try { await navigator.share({ title: 'وِرد — ' + current.title, url: url.href }); return; }
+      catch (error) { if (error.name === 'AbortError') return; }
+    }
+    if (!await copyLink(url.href)) fallbackShare(url.href);
+  }
+  function handleRoute() {
+    const url = new URL(location.href);
+    const id = url.searchParams.get('card');
+    if (!byId.has(id)) return;
+    const color = url.searchParams.get('color');
+    if (byColor.has(color)) { choices[id] = color; persist(); syncColor(id); }
+    openPrayer(id, document.querySelector(`[data-read-card="${id}"]`));
+  }
+  document.addEventListener('click', event => {
+    const target = event.target;
+    if (!target || typeof target.closest !== 'function') return;
+    const read = target.closest('[data-read-card]');
+    if (read) { openPrayer(read.dataset.readCard, read); return; }
+    const favorite = target.closest('[data-favorite]');
+    if (favorite) { toggleFavorite(favorite.dataset.favorite); return; }
+    const colorButton = target.closest('[data-color][data-card]');
+    if (colorButton) {
+      chooseColor(colorButton.dataset.card, colorButton.dataset.color);
+      const picker = colorButton.closest('.color-picker');
+      if (picker) { picker.open = false; picker.querySelector('summary').focus({ preventScroll: true }); }
+    }
   });
-  dialog.addEventListener('close', () => trigger?.focus());
+  document.querySelectorAll('.color-picker').forEach(picker => picker.addEventListener('toggle', () => {
+    if (picker.open) document.querySelectorAll('.color-picker').forEach(other => { if (other !== picker) other.open = false; });
+  }));
+  $('show-all').addEventListener('click', () => setFilter(false));
+  $('show-favorites').addEventListener('click', () => setFilter(true));
+  $('dialog-favorite').addEventListener('click', () => current && toggleFavorite(current.id));
+  $('close-dialog').addEventListener('click', () => closeDialog(dialog));
+  dialog.addEventListener('close', () => {
+    current = null;
+    const url = new URL(location.href);
+    if (url.searchParams.has('card')) { url.searchParams.delete('card'); url.searchParams.delete('color'); history.replaceState(null, '', url); }
+    if (trigger && !trigger.closest('[hidden]')) trigger.focus({ preventScroll: true });
+    else $('show-favorites').focus({ preventScroll: true });
+  });
+  for (const element of [dialog, $('share-dialog')]) element.addEventListener('click', event => {
+    if (event.target !== element) return;
+    const box = element.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) closeDialog(element);
+  });
+  $('close-share').addEventListener('click', () => closeDialog($('share-dialog')));
+  $('copy-share').addEventListener('click', async () => { if (await copyLink($('share-url').value)) closeDialog($('share-dialog')); else { $('share-url').focus(); $('share-url').select(); } });
+  $('share-card').addEventListener('click', shareCard);
+  $('copy-site').addEventListener('click', async () => { const url = new URL('./', location.href).href; if (!await copyLink(url)) fallbackShare(url); });
+  $('text-smaller').addEventListener('click', () => { size = sizes[Math.max(0, sizes.indexOf(size) - 1)]; persist(); syncSize(); });
+  $('text-larger').addEventListener('click', () => { size = sizes[Math.min(sizes.length - 1, sizes.indexOf(size) + 1)]; persist(); syncSize(); });
+  $('dialog-help').addEventListener('click', () => {
+    closeDialog(dialog); $('wallet-help').open = true;
+    $('wallet-help').querySelector('summary').focus();
+  });
+  window.addEventListener('popstate', handleRoute);
+  cards.forEach(card => syncColor(card.id)); syncFavorites(); syncSize(); handleRoute();
 })();

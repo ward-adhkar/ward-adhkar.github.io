@@ -37,7 +37,7 @@
       try {
         const url = new URL(wallet.getAttribute('href'), location.href);
         if (url.origin !== location.origin) return;
-        const card = Array.from(cards.values()).find(item => item.pass && new URL(item.pass, location.href).pathname === url.pathname);
+        const card = Array.from(cards.values()).find(item => [item.pass, ...Object.values(item.variants || {})].filter(Boolean).some(path => new URL(path, location.href).pathname === url.pathname));
         if (card) action(card.id, 'wallet');
       } catch (_) { /* A malformed URL must not affect the original link. */ }
       return;
