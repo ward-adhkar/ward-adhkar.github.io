@@ -25,3 +25,35 @@ dialog{border:1px solid #d7e2d6;border-radius:24px;padding:26px;width:min(650px,
 #wallet-route-dialog .dialog-header{position:sticky;top:-20px;z-index:3;background:var(--white);padding-block:4px 8px}
 @media(max-width:350px){#wallet-route-dialog .dialog-header{top:-16px}}
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}.dialog-body{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
+
+/* Keep both reading and design controls in reach without enlarging the sheet. */
+#prayer-dialog .dialog-header .eyebrow{display:none}
+#prayer-dialog .dialog-header{align-items:center;padding-inline-end:2px}
+#prayer-dialog .dialog-top{position:relative;padding-top:12px}
+#prayer-dialog .preview-toolbar{border:none;padding:0 0 6px;min-height:30px;flex-wrap:nowrap}
+#prayer-dialog .dialog-header h2{margin:0;font-size:clamp(18px,5vw,24px)}
+#prayer-dialog .dialog-time{line-height:1.45;font-size:13px}
+#prayer-dialog .preview-toolbar .icon-button{height:40px;width:40px;min-height:40px;flex-shrink:0}
+.view-switch{display:flex;gap:3px;background:#edf2eb;border:1px solid #dce6de;border-radius:14px;padding:3px;margin:0 0 4px}
+.view-switch button{border:0;flex:1;background:transparent;color:#33594e;font-size:15px;line-height:1.25;border-radius:10px;min-height:42px;padding:6px 3px}
+.view-switch button[aria-selected=true]{background:var(--green);color:#fffefa;box-shadow:0 1px 3px #0f30201c}
+#prayer-dialog .dialog-body{scroll-behavior:auto}
+#prayer-dialog .reading-details{border:none}
+.size-row{display:flex;align-items:center;justify-content:space-between;gap:4px;color:var(--muted);font-size:14px;border-bottom:1px solid var(--line)}
+.size-row .text-controls{margin:6px 0}
+.size-row .text-controls span{font-size:14px}
+#prayer-dialog .reading-details .prayer-text{padding-top:14px}
+#prayer-dialog .dialog-action .help-link{font-size:13px}
+#prayer-dialog .color-section-heading{padding:5px 0 1px}
+#prayer-dialog .dialog-color-section .color-options{padding-block:4px 0}
+#prayer-dialog .dialog-body .preview-note p{line-height:1.45}
+#prayer-dialog .dialog-body .wallet-preview{padding-block:12px 15px}
+@media(max-width:355px){.view-switch button,.size-row{font-size:12px}.size-row .text-controls span{min-width:30px}.wallet-button[download]{gap:3px;padding-inline:2px}}
+@media(max-height:600px){#prayer-dialog .dialog-top{padding-top:6px}#prayer-dialog .dialog-header h2{font-size:18px}#prayer-dialog .preview-toolbar{padding-bottom:3px}#prayer-dialog .dialog-action{padding-block:5px 2px}.view-switch button{min-height:37px}}
+@media(max-height:440px){#prayer-dialog{max-height:94vh;max-height:94dvh;overflow-y:auto}.prayer-shell{max-height:none}.dialog-body{overflow-y:visible}.dialog-top{position:static}}
+
+#image-preview{display:block;width:100%;max-width:430px;max-height:clamp(200px,38dvh,380px);object-fit:contain;margin:10px auto 4px;border-radius:12px}
+#preview-details:has(#image-preview) .subtle{text-align:center;line-height:1.55}
+#prayer-dialog .dialog-action .help-link[hidden]{display:none}
+@media(max-width:760px){#prayer-dialog .dialog-header{padding:0;min-height:42px}#prayer-dialog .dialog-top{padding-top:8px}}
+

@@ -22,9 +22,42 @@
   const userAgent = navigator.userAgent || '';
   const isIOS = /iPhone|iPad|iPod/i.test(userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const isGoogleApp = isIOS && /\bGSA\//i.test(userAgent);
+  const isImageDevice = !isIOS && (/Android|HarmonyOS|OpenHarmony|HUAWEI|HuaweiBrowser|HMSCore/i.test(userAgent) || navigator.userAgentData?.platform === 'Android');
+  // Some in-app browsers deliberately present themselves as Safari.
+  // Keep the explicit help link available independently of detection.
+  const isXApp = isIOS && /\b(?:Twitter(?: for (?:iPhone|iPad))?|TwitterAndroid|TwitteriOS|TwitterApp|X(?:iOS|App))\b|\bX\/\d/i.test(userAgent);
+  let xReferral = false;
+  try { xReferral = /(^|\.)(?:t\.co|twitter\.com|x\.com)$/i.test(new URL(document.referrer).hostname); } catch (_) {}
+  const guided = isGoogleApp || isXApp;
   const walletRoute = $('wallet-route-dialog');
   let walletRouteTrigger = null;
-  $('google-wallet-note').hidden = !isGoogleApp;
+  const guide = $('google-wallet-note');
+  guide.hidden = !(guided || (isIOS && xReferral));
+  if (isXApp || (isIOS && xReferral && !isGoogleApp)) {
+    guide.querySelector('strong').textContent = 'الإضافة من X';
+    guide.querySelector('p').textContent = isXApp
+      ? 'اختر البطاقة واللون، ثم اضغط على زر الإضافة لإكمالها في Safari.'
+      : 'إذا نزل ملف، افتح البطاقة هنا واضغط «ما ظهرت معاينة البطاقة؟» لفتحها في Safari.';
+  }
+  if (isImageDevice) {
+    $('device-copy').textContent = 'واحتفظ ببطاقتك كصورة على جوالك.';
+    $('catalogue-copy').textContent = 'اقرأ، اختر لونك، ثم احفظ بطاقتك.';
+    const help = document.querySelector('.quiet-link');
+    help.href = '#image-how';
+    help.textContent = 'كيف أحفظها؟';
+    $('image-how').hidden = $('image-faq').hidden = $('image-direct').hidden = false;
+    $('how').hidden = $('wallet-help').hidden = $('dialog-help').hidden = true;
+    document.querySelectorAll('[data-apple]').forEach(el => { el.hidden = true; });
+    document.querySelectorAll('[data-wallet-card], #dialog-wallet').forEach(el => {
+      el.querySelector('use').setAttribute('href', '#i-save');
+      el.querySelector('span').textContent = 'حفظ كصورة';
+    });
+    const image = document.createElement('img');
+    image.id = 'image-preview';
+    $('wallet-preview').hidden = true;
+    $('wallet-preview').after(image);
+    document.querySelector('#preview-details .subtle').textContent = 'تُحفظ الصورة بالنص الكامل واللون المختار. حجم خط القراءة خاص بالموقع.';
+  }
   const shortNames = { green: 'أخضر', navy: 'كحلي', mauve: 'موف', sand: 'رملي' };
   function persist() {
     try { localStorage.setItem(storageKey, JSON.stringify({ favorites: [...favorites], colors: choices, textSize: size })); } catch (_) { /* Reading and downloads continue if storage is blocked. */ }
@@ -92,8 +125,15 @@
     face.style.setProperty('--card-fg', color.foreground);
     face.style.setProperty('--card-label', color.label);
     const outerLink = document.querySelector(`[data-wallet-card="${id}"]`);
-    outerLink.href = card.variants[color.id];
-    outerLink.setAttribute('aria-label', `إضافة ${card.title} إلى Apple Wallet باللون ${color.name}`);
+    const file = 'ward-' + id + '-' + color.id + '.png';
+    if (isImageDevice) {
+      outerLink.href = file;
+      outerLink.download = file;
+      outerLink.setAttribute('aria-label', 'حفظ ' + card.title + ' كصورة باللون ' + color.name);
+    } else {
+      outerLink.href = card.variants[color.id];
+      outerLink.setAttribute('aria-label', `إضافة ${card.title} إلى Apple Wallet باللون ${color.name}`);
+    }
     const swatch = document.querySelector(`[data-selected-swatch="${id}"]`);
     swatch.className = 'swatch swatch-' + color.id;
     document.querySelector(`[data-color-name="${id}"]`).textContent = shortNames[color.id];
@@ -101,9 +141,16 @@
     if (current?.id !== id) return;
     $('dialog-color-name').textContent = color.name;
     $('dialog-color-swatch').className = 'swatch swatch-' + color.id;
-    $('dialog-wallet').href = card.variants[color.id];
+    $('dialog-wallet').href = outerLink.href;
+    if (isImageDevice) {
+      $('dialog-wallet').download = file;
+      $('image-direct').href = file;
+      $('image-preview').alt = outerLink.getAttribute('aria-label').replace('حفظ ', '').replace('كصورة ', '');
+      $('image-preview').src = file;
+    }
     $('dialog-wallet').dataset.walletCard = id;
     $('dialog-wallet').setAttribute('aria-label', outerLink.getAttribute('aria-label'));
+    if (isImageDevice) return;
     const preview = $('wallet-preview');
     preview.style.setProperty('--preview-bg', color.background);
     preview.style.setProperty('--preview-fg', color.foreground);
@@ -138,7 +185,7 @@
   function openWalletRoute(id, button) {
     const card = byId.get(id);
     const color = byColor.get(choices[id]);
-    if (!card || !color) return false;
+    if (isImageDevice || !card || !color) return false;
     const url = new URL(card.variants[color.id], location.href);
     if (url.origin !== location.origin || url.protocol !== 'https:' || !url.pathname.endsWith('.pkpass')) return false;
     walletRouteTrigger = button;
@@ -154,6 +201,26 @@
     $('close-wallet-route').focus({ preventScroll: true });
     return true;
   }
+  const views = [$('tab-preview'), $('tab-read')];
+  function selectView(reading) {
+    views.forEach((tab, i) => {
+      const active = i === Number(reading);
+      tab.tabIndex = active ? 0 : -1;
+      tab.setAttribute('aria-selected', String(active));
+      $(tab.getAttribute('aria-controls')).hidden = !active;
+    });
+    $('dialog-body').scrollTop = 0;
+  }
+  views.forEach((tab, i) => {
+    tab.addEventListener('click', () => selectView(i === 1));
+    tab.addEventListener('keydown', event => {
+      if (!['ArrowRight','ArrowLeft','Home','End'].includes(event.key)) return;
+      event.preventDefault();
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? 1 : 1 - i;
+      selectView(next === 1);
+      views[next].focus({ preventScroll: true });
+    });
+  });
   function openPrayer(id, button) {
     const card = byId.get(id);
     if (!card) return;
@@ -178,11 +245,12 @@
       button.append(swatch, document.createTextNode(color.name));
       return button;
     }));
-    $('reading-details').open = false;
+    $('tab-read').textContent = id === 'kursi' ? 'قراءة الآية' : id === 'prayer' ? 'قراءة الأذكار' : 'قراءة الدعاء';
+    selectView(false);
     dialog.querySelector('.source-details').open = false;
     syncColor(id); syncFavorites(); syncSize();
     openDialog(dialog); dialog.scrollTop = 0; $('dialog-body').scrollTop = 0;
-    palette.forEach(color => { const preload = new Image(); preload.src = card.artwork[color.id]; });
+    if (!isImageDevice) palette.forEach(color => { const preload = new Image(); preload.src = card.artwork[color.id]; });
     $('close-dialog').focus({ preventScroll: true });
   }
   async function copyLink(url) {
@@ -212,7 +280,7 @@
     const target = event.target;
     if (!target || typeof target.closest !== 'function') return;
     const wallet = target.closest('a.wallet-button[data-wallet-card]');
-    if (wallet && isGoogleApp && !wallet.hasAttribute('data-wallet-direct') && !event.defaultPrevented && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) {
+    if (wallet && guided && !wallet.hasAttribute('data-wallet-direct') && !event.defaultPrevented && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) {
       if (openWalletRoute(wallet.dataset.walletCard, wallet)) { event.preventDefault(); return; }
     }
     const read = target.closest('[data-read-card]');
@@ -267,12 +335,8 @@
     $('wallet-route-status').textContent = 'إذا ظهر طلب فتح Safari، اختر «فتح». إذا لم ينتقل المتصفح، استخدم «نسخ رابط البطاقة» بالأسفل.';
   });
   $('copy-site').addEventListener('click', async () => { const url = new URL('./', location.href).href; if (!await copyLink(url)) fallbackShare(url); });
-  function showReading() {
-    $('reading-details').open = true;
-    $('reading-details').scrollIntoView({ block: 'start', behavior: 'auto' });
-  }
-  $('text-smaller').addEventListener('click', () => { size = sizes[Math.max(0, sizes.indexOf(size) - 1)]; persist(); syncSize(); showReading(); });
-  $('text-larger').addEventListener('click', () => { size = sizes[Math.min(sizes.length - 1, sizes.indexOf(size) + 1)]; persist(); syncSize(); showReading(); });
+  $('text-smaller').addEventListener('click', () => { size = sizes[Math.max(0, sizes.indexOf(size) - 1)]; persist(); syncSize(); });
+  $('text-larger').addEventListener('click', () => { size = sizes[Math.min(sizes.length - 1, sizes.indexOf(size) + 1)]; persist(); syncSize(); });
   $('dialog-help').addEventListener('click', event => {
     if (current && openWalletRoute(current.id, $('dialog-help'))) event.preventDefault();
   });
