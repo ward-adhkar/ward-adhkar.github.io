@@ -212,12 +212,31 @@
     a.textContent = label; a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
     return a;
   }
-  function openWalletRoute(id, button) {
+  let safariTimer;
+  function cancelSafariHelp() { clearTimeout(safariTimer); }
+  if (isGoogleApp) {
+    window.addEventListener('pagehide', cancelSafariHelp);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) cancelSafariHelp(); });
+    document.addEventListener('click', cancelSafariHelp, true);
+    dialog.addEventListener('close', cancelSafariHelp);
+  }
+  function openWalletRoute(id, button, launch = false) {
     const card = byId.get(id);
     const color = byColor.get(choices[id]);
     if (isImageDevice || !card || !color) return false;
     const url = new URL(card.variants[color.id], location.href);
     if (url.origin !== location.origin || url.protocol !== 'https:' || !url.pathname.endsWith('.pkpass')) return false;
+    if (launch && isGoogleApp) {
+      const chosen = color.id;
+      safariTimer = setTimeout(() => {
+        if (!document.hidden && !walletRoute.open && button.isConnected &&
+            button.dataset.walletCard === id && choices[id] === chosen) openWalletRoute(id, button);
+      }, 1800);
+      try {
+        window.location.assign(url.href.replace(/^https:/, 'x-safari-https:'));
+        return true;
+      } catch (_) { cancelSafariHelp(); }
+    }
     walletRouteTrigger = button;
     $('wallet-route-card').textContent = card.title + ' · ' + color.name;
     $('wallet-route-url').value = url.href;
@@ -316,7 +335,7 @@
       return;
     }
     if (wallet && guided && !wallet.hasAttribute('data-wallet-direct') && !event.defaultPrevented && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) {
-      if (openWalletRoute(wallet.dataset.walletCard, wallet)) { event.preventDefault(); return; }
+      if (openWalletRoute(wallet.dataset.walletCard, wallet, isGoogleApp)) { event.preventDefault(); return; }
     }
     const read = target.closest('[data-read-card]');
     if (read) { openPrayer(read.dataset.readCard, read); return; }
