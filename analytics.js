@@ -32,7 +32,7 @@
   document.addEventListener('click', event => {
     const target = event.target;
     if (!target || typeof target.closest !== 'function') return;
-    const google = target.closest('#google-save');
+    const google = target.closest('a[data-google-card]');
     if (google && cards.has(google.dataset.googleCard) && google.href.startsWith('https://pay.google.com/gp/v/save/')) {
       action(google.dataset.googleCard, 'wallet');
       return;
