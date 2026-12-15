@@ -41,16 +41,21 @@
   }
   const google = isImageDevice && !/HarmonyOS|OpenHarmony|HUAWEI|HuaweiBrowser|HMSCore/i.test(userAgent)
     && cards.every(card => palette.every(color => window.WARD_GOOGLE_LINKS?.[card.id]?.[color.id]?.startsWith('https://pay.google.com/gp/v/save/')));
+  const saveTitle = $('save-step-title');
+  const saveCopy = $('save-step-copy');
+  if (isIOS) {
+    $('device-copy').textContent = 'واحفظ بطاقتك في محفظة الآيفون.';
+    saveTitle.textContent = 'أضفها إلى Apple Wallet';
+    saveCopy.textContent = 'اضغط زر الإضافة، ثم أكّد من معاينة Apple Wallet.';
+  }
   let googleLink;
   if (isImageDevice) {
     $('device-copy').textContent = 'واحتفظ ببطاقتك كصورة على جوالك.';
     $('catalogue-copy').textContent = 'اقرأ، اختر لونك، ثم احفظ بطاقتك.';
-    const help = document.querySelector('.quiet-link');
-    help.href = '#image-how';
-    help.textContent = 'كيف أحفظها؟';
-    $('image-how').hidden = $('image-faq').hidden = $('image-direct').hidden = false;
-    $('how').hidden = $('wallet-help').hidden = $('dialog-help').hidden = true;
-    document.querySelectorAll('[data-apple]').forEach(el => { el.hidden = true; });
+    $('image-faq').hidden = $('image-direct').hidden = false;
+    $('wallet-help').hidden = $('dialog-help').hidden = true;
+    saveTitle.textContent = 'احفظها كصورة';
+    saveCopy.textContent = 'اضغط «حفظ كصورة». إذا فتحت الصورة، اضغط عليها مطوّلًا واختر تنزيلها.';
     document.querySelectorAll('[data-wallet-card], #dialog-wallet').forEach(el => {
       el.querySelector('use').setAttribute('href', '#i-save');
       el.querySelector('span').textContent = 'حفظ كصورة';
@@ -58,10 +63,9 @@
     if (google) {
       $('device-copy').textContent = 'واحتفظ ببطاقتك في Google Wallet أو كصورة.';
       $('catalogue-copy').textContent = 'افتح البطاقة، اختر لونك، ثم أضفها لمحفظتك أو احفظها كصورة.';
-      $('image-how').querySelector('.eyebrow').textContent = 'من هنا إلى جوالك';
-      const step = $('image-how').querySelector('li:last-child');
-      step.querySelector('h3').textContent = 'اختر طريقة الحفظ';
-      step.querySelector('p').textContent = 'اضغط زر Google Wallet وأكّد الإضافة في حسابك. إذا لم تتوفر المحفظة، اختر «حفظ كصورة».';
+      saveTitle.textContent = 'احفظها في المحفظة أو كصورة';
+      saveCopy.textContent = 'اضغط «إضافة إلى Google Wallet» وأكّد الحفظ، أو اضغط «حفظ كصورة».';
+      $('image-faq-copy').textContent = 'تلقى البطاقة في تطبيق Google Wallet، أو في «التنزيلات» أو «المعرض» إذا حفظتها كصورة.';
       googleLink = document.createElement('a');
       googleLink.id = 'google-save';
       googleLink.rel = 'noreferrer';
