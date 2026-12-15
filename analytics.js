@@ -32,6 +32,11 @@
   document.addEventListener('click', event => {
     const target = event.target;
     if (!target || typeof target.closest !== 'function') return;
+    const google = target.closest('#google-save');
+    if (google && cards.has(google.dataset.googleCard) && google.href.startsWith('https://pay.google.com/gp/v/save/')) {
+      action(google.dataset.googleCard, 'wallet');
+      return;
+    }
     const wallet = target.closest('a.wallet-button');
     if (wallet) {
       try {

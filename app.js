@@ -39,6 +39,9 @@
       ? 'اختر البطاقة واللون، ثم اضغط على زر الإضافة لإكمالها في Safari.'
       : 'إذا نزل ملف، افتح البطاقة هنا واضغط «ما ظهرت معاينة البطاقة؟» لفتحها في Safari.';
   }
+  const google = isImageDevice && !/HarmonyOS|OpenHarmony|HUAWEI|HuaweiBrowser|HMSCore/i.test(userAgent)
+    && cards.every(card => palette.every(color => window.WARD_GOOGLE_LINKS?.[card.id]?.[color.id]?.startsWith('https://pay.google.com/gp/v/save/')));
+  let googleLink;
   if (isImageDevice) {
     $('device-copy').textContent = 'واحتفظ ببطاقتك كصورة على جوالك.';
     $('catalogue-copy').textContent = 'اقرأ، اختر لونك، ثم احفظ بطاقتك.';
@@ -52,6 +55,24 @@
       el.querySelector('use').setAttribute('href', '#i-save');
       el.querySelector('span').textContent = 'حفظ كصورة';
     });
+    if (google) {
+      $('device-copy').textContent = 'واحتفظ ببطاقتك في Google Wallet أو كصورة.';
+      $('catalogue-copy').textContent = 'افتح البطاقة، اختر لونك، ثم أضفها لمحفظتك أو احفظها كصورة.';
+      $('image-how').querySelector('.eyebrow').textContent = 'من هنا إلى جوالك';
+      const step = $('image-how').querySelector('li:last-child');
+      step.querySelector('h3').textContent = 'اختر طريقة الحفظ';
+      step.querySelector('p').textContent = 'اضغط زر Google Wallet وأكّد الإضافة في حسابك. إذا لم تتوفر المحفظة، اختر «حفظ كصورة».';
+      googleLink = document.createElement('a');
+      googleLink.id = 'google-save';
+      googleLink.rel = 'noreferrer';
+      googleLink.style.cssText = 'display:flex;justify-content:center;align-items:center;min-height:48px;margin:0 auto 8px';
+      const badge = document.createElement('img');
+      badge.src = 'google-wallet-ar.svg';
+      badge.alt = 'إضافة إلى Google Wallet';
+      badge.style.cssText = 'display:block;width:312px;max-width:100%;height:auto';
+      googleLink.append(badge);
+      $('dialog-wallet').before(googleLink);
+    }
     const image = document.createElement('img');
     image.id = 'image-preview';
     $('wallet-preview').hidden = true;
@@ -129,7 +150,11 @@
     if (isImageDevice) {
       outerLink.href = file;
       outerLink.download = file;
-      outerLink.setAttribute('aria-label', 'حفظ ' + card.title + ' كصورة باللون ' + color.name);
+      if (google) {
+        outerLink.querySelector('span').textContent = 'خيارات الحفظ';
+        outerLink.setAttribute('aria-haspopup','dialog');
+      }
+      outerLink.setAttribute('aria-label', (google ? 'خيارات حفظ ' : 'حفظ كصورة ') + card.title + ' باللون ' + color.name);
     } else {
       outerLink.href = card.variants[color.id];
       outerLink.setAttribute('aria-label', `إضافة ${card.title} إلى Apple Wallet باللون ${color.name}`);
@@ -143,13 +168,18 @@
     $('dialog-color-swatch').className = 'swatch swatch-' + color.id;
     $('dialog-wallet').href = outerLink.href;
     if (isImageDevice) {
+      if (google) {
+        googleLink.href = window.WARD_GOOGLE_LINKS[id][color.id];
+        googleLink.dataset.googleCard = id;
+        googleLink.setAttribute('aria-label', 'إضافة ' + card.title + ' إلى Google Wallet باللون ' + color.name);
+      }
       $('dialog-wallet').download = file;
       $('image-direct').href = file;
       $('image-preview').alt = outerLink.getAttribute('aria-label').replace('حفظ ', '').replace('كصورة ', '');
       $('image-preview').src = file;
     }
     $('dialog-wallet').dataset.walletCard = id;
-    $('dialog-wallet').setAttribute('aria-label', outerLink.getAttribute('aria-label'));
+    $('dialog-wallet').setAttribute('aria-label', google ? 'حفظ ' + card.title + ' كصورة باللون ' + color.name : outerLink.getAttribute('aria-label'));
     if (isImageDevice) return;
     const preview = $('wallet-preview');
     preview.style.setProperty('--preview-bg', color.background);
@@ -280,6 +310,11 @@
     const target = event.target;
     if (!target || typeof target.closest !== 'function') return;
     const wallet = target.closest('a.wallet-button[data-wallet-card]');
+    if (google && wallet?.closest('.card-bottom')) {
+      event.preventDefault();
+      openPrayer(wallet.dataset.walletCard, wallet);
+      return;
+    }
     if (wallet && guided && !wallet.hasAttribute('data-wallet-direct') && !event.defaultPrevented && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) {
       if (openWalletRoute(wallet.dataset.walletCard, wallet)) { event.preventDefault(); return; }
     }
