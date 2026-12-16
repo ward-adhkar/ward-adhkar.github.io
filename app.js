@@ -297,6 +297,9 @@
     const sources = Array.isArray(card.sources) ? card.sources.map(source => sourceLink(source.label, source.url)) : [sourceLink(card.source, card.url)];
     if (card.extraSource) sources.push(sourceLink(card.extraSource.label, card.extraSource.url));
     if (id === 'kursi') sources.push(sourceLink('القراءة بعد الصلاة وعند النوم', 'https://binbaz.org.sa/fatwas/11594/فضل-قراءة-اية-الكرسي-عقب-الصلوات'));
+    const summary = dialog.querySelector('.source-details summary');
+    summary.textContent = sources.length ? 'مصادر الدعاء' : 'عن الدعاء';
+    if (!sources.length) sources.push(document.createTextNode(card.front_note || card.source));
     $('dialog-sources').replaceChildren(...sources);
     $('dialog-colors').replaceChildren(...palette.map(color => {
       const button = document.createElement('button'); button.type = 'button'; button.className = 'color-option';
