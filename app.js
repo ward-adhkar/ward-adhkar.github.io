@@ -67,7 +67,9 @@
       $('catalogue-copy').textContent = 'اختر الدعاء واللون، ثم أضف البطاقة إلى محفظتك.';
       saveTitle.textContent = 'أضفها إلى Google Wallet';
       saveCopy.textContent = 'اضغط «إضافة إلى Google Wallet»، ثم أكّد الإضافة.';
-      $('image-faq-copy').textContent = 'افتح تطبيق Google Wallet وتلقاها ضمن بطاقاتك.';
+      $('image-faq-copy').textContent = 'افتح تطبيق Google Wallet، وستجد البطاقة ضمن بطاقاتك.';
+      const googleAccountFaq = $('google-account-faq');
+      if (googleAccountFaq) googleAccountFaq.hidden = false;
       googleLink = document.createElement('a');
       googleLink.id = 'google-save';
       googleLink.rel = 'noreferrer';
