@@ -323,7 +323,7 @@
     try { await navigator.clipboard.writeText(url); announce('تم نسخ الرابط'); return true; } catch (_) { return false; }
   }
   function fallbackShare(url) {
-    const sharingCard = !!current && new URL(url).pathname.endsWith('.html');
+    const sharingCard = !!current && url.endsWith('.html');
     $('share-title').textContent = sharingCard ? 'رابط البطاقة' : 'رابط الموقع';
     $('share-url').setAttribute('aria-label', sharingCard ? 'رابط البطاقة للمشاركة' : 'رابط الموقع للمشاركة');
     $('share-dialog').querySelector('p').textContent = sharingCard ? 'شارك البطاقة باللون الذي اخترته.' : 'انسخ رابط وِرد وشاركه مع من تحب.';
@@ -332,7 +332,7 @@
   }
   async function shareCard() {
     if (!current) return;
-    const page = current.id + '-' + choices[current.id] + '.html?v=2';
+    const page = current.id + '-' + choices[current.id] + '.html';
     fallbackShare(new URL(page, location.href).href);
     $('native-share').hidden = typeof navigator.share !== 'function';
   }
