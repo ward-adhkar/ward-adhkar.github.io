@@ -26,8 +26,8 @@
   // Some in-app browsers deliberately present themselves as Safari.
   // Keep the explicit help link available independently of detection.
   const isXApp = isIOS && /\b(?:Twitter(?: for (?:iPhone|iPad))?|TwitterAndroid|TwitteriOS|TwitterApp|X(?:iOS|App))\b|\bX\/\d/i.test(userAgent);
-  let xReferral = false;
-  try { xReferral = /(^|\.)(?:t\.co|twitter\.com|x\.com)$/i.test(new URL(document.referrer).hostname); } catch (_) {}
+  let xReferral = new URL(location.href).searchParams.get('from') === 'x';
+  try { xReferral = xReferral || /(^|\.)(?:t\.co|twitter\.com|x\.com)$/i.test(new URL(document.referrer).hostname); } catch (_) {}
   const guided = isGoogleApp || isXApp;
   const walletRoute = $('wallet-route-dialog');
   let walletRouteTrigger = null;
@@ -37,21 +37,21 @@
     guide.querySelector('strong').textContent = 'الإضافة من X';
     guide.querySelector('p').textContent = isXApp
       ? 'اختر البطاقة واللون، ثم اضغط على زر الإضافة لإكمالها في Safari.'
-      : 'إذا نزل ملف، افتح البطاقة هنا واضغط «ما ظهرت معاينة البطاقة؟» لفتحها في Safari.';
+      : 'إذا بدأ تنزيل ملف، فافتح البطاقة في وِرد واضغط «لم تظهر معاينة البطاقة؟» لفتحها في Safari.';
   }
   const google = isImageDevice && !/HarmonyOS|OpenHarmony|HUAWEI|HuaweiBrowser|HMSCore/i.test(userAgent)
     && cards.every(card => palette.every(color => window.WARD_GOOGLE_LINKS?.[card.id]?.[color.id]?.startsWith('https://pay.google.com/gp/v/save/')));
   const saveTitle = $('save-step-title');
   const saveCopy = $('save-step-copy');
   if (isIOS) {
-    $('device-copy').textContent = 'واحفظ بطاقتك في محفظة الآيفون.';
+    $('device-copy').textContent = 'وأضف بطاقتك إلى محفظة الآيفون.';
     saveTitle.textContent = 'أضفها إلى Apple Wallet';
-    saveCopy.textContent = 'اضغط زر الإضافة، ثم أكّد من معاينة Apple Wallet.';
+    saveCopy.textContent = 'اضغط زر الإضافة، ثم أكّد الإضافة في Apple Wallet.';
   }
   let googleLink;
   if (isImageDevice) {
-    $('device-copy').textContent = 'واحتفظ ببطاقتك كصورة على جوالك.';
-    $('catalogue-copy').textContent = 'اقرأ، اختر لونك، ثم احفظ بطاقتك.';
+    $('device-copy').textContent = 'واحفظ بطاقتك كصورة على هاتفك.';
+    $('catalogue-copy').textContent = 'اختر اللون الذي يناسبك، ثم احفظ البطاقة.';
     $('image-faq').hidden = $('image-direct').hidden = false;
     $('wallet-help').hidden = $('dialog-help').hidden = true;
     saveTitle.textContent = 'احفظها كصورة';
@@ -323,14 +323,17 @@
     try { await navigator.clipboard.writeText(url); announce('تم نسخ الرابط'); return true; } catch (_) { return false; }
   }
   function fallbackShare(url) {
+    const sharingCard = !!current && url.endsWith('.html');
+    $('share-title').textContent = sharingCard ? 'رابط البطاقة' : 'رابط الموقع';
+    $('share-url').setAttribute('aria-label', sharingCard ? 'رابط البطاقة للمشاركة' : 'رابط الموقع للمشاركة');
+    $('share-dialog').querySelector('p').textContent = sharingCard ? 'شارك البطاقة باللون الذي اخترته.' : 'انسخ رابط وِرد وشاركه مع من تحب.';
     $('share-url').value = url; openDialog($('share-dialog'));
     $('share-url').focus(); $('share-url').select();
   }
   async function shareCard() {
     if (!current) return;
-    const url = new URL(location.pathname, location.origin);
-    url.searchParams.set('card', current.id); url.searchParams.set('color', choices[current.id]);
-    fallbackShare(url.href);
+    const page = current.id + '-' + choices[current.id] + '.html';
+    fallbackShare(new URL(page, location.href).href);
     $('native-share').hidden = typeof navigator.share !== 'function';
   }
   function handleRoute() {
@@ -370,7 +373,7 @@
   dialog.addEventListener('close', () => {
     current = null;
     const url = new URL(location.href);
-    if (url.searchParams.has('card')) { url.searchParams.delete('card'); url.searchParams.delete('color'); history.replaceState(null, '', url); }
+    if (url.searchParams.has('card')) { url.searchParams.delete('card'); url.searchParams.delete('color'); if (url.searchParams.get('from') === 'x') url.searchParams.delete('from'); history.replaceState(null, '', url); }
     if (trigger && !trigger.closest('[hidden]')) trigger.focus({ preventScroll: true });
     else $('show-favorites').focus({ preventScroll: true });
   });
@@ -383,8 +386,8 @@
   $('copy-share').addEventListener('click', async () => { if (await copyLink($('share-url').value)) closeDialog($('share-dialog')); else { $('share-url').focus(); $('share-url').select(); } });
   $('native-share').addEventListener('click', async () => {
     if (typeof navigator.share !== 'function') return;
-    try { await navigator.share({ title: 'وِرد — بطاقة دعاء', url: $('share-url').value }); }
-    catch (error) { if (error.name !== 'AbortError') announce('تقدر تنسخ الرابط من الخانة وتشاركه'); }
+    try { await navigator.share({ title: current ? current.title + ' | وِرد' : 'وِرد', url: $('share-url').value }); }
+    catch (error) { if (error.name !== 'AbortError') announce('يمكنك نسخ الرابط ومشاركته.'); }
   });
   $('share-card').addEventListener('click', shareCard);
   $('close-wallet-route').addEventListener('click', () => closeDialog(walletRoute));
