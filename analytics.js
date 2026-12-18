@@ -32,6 +32,10 @@
   document.addEventListener('click', event => {
     const target = event.target;
     if (!target || typeof target.closest !== 'function') return;
+    if (target.closest('#home-open')) {
+      record({ path: 'home-screen-guide', title: 'فتح شرح إضافة وِرد للشاشة الرئيسية', event: true, no_session: false, referrer: '' });
+      return;
+    }
     const google = target.closest('a[data-google-card]');
     if (google && cards.has(google.dataset.googleCard) && google.href.startsWith('https://pay.google.com/gp/v/save/')) {
       action(google.dataset.googleCard, 'wallet');

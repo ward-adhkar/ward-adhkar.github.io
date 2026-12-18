@@ -23,7 +23,8 @@
 <link rel="manifest" href="/wird.webmanifest">
 <link rel="canonical" href="https://ward-adhkar.github.io/">
 <link rel="preload" href="Tajawal-Medium.ttf" as="font" type="font/ttf" crossorigin><link rel="stylesheet" href="styles.css?v=20261214-1">
-<script src="cards.js?v=20261218-1" defer></script><script src="google-links.js?v=20261216-1" defer></script><script src="app.js?v=20261216-5" defer></script><script src="analytics-config.js?v=20261209-1" defer></script><script src="analytics.js?v=20261215-2" defer></script></head><body>
+<link rel="stylesheet" href="home.css?v=1">
+<script src="home.js?v=1" defer></script><script src="cards.js?v=20261218-1" defer></script><script src="google-links.js?v=20261216-1" defer></script><script src="app.js?v=20261216-5" defer></script><script src="analytics-config.js?v=20261209-1" defer></script><script src="analytics.js?v=20261218-1" defer></script></head><body>
 <a class="skip-link" href="#cards">انتقل إلى البطاقات</a><svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
 <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></symbol>
 <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></symbol>
@@ -114,6 +115,11 @@
     <li><span class="step-number" aria-hidden="true">٣</span><h3 id="save-step-title">احفظ البطاقة</h3><p id="save-step-copy">اتبع تعليمات الحفظ في معاينة البطاقة على هاتفك.</p></li>
   </ol>
 </section>
+<section class="wrap" id="home-tip" aria-labelledby="home-title" hidden>
+  <img src="/apple-touch-icon.png" width="64" height="64" alt="">
+  <div><h2 id="home-title">وِرد على شاشتك الرئيسية</h2><p>افتح أدعيتك بضغطة واحدة.</p></div>
+  <button id="home-open" type="button" aria-haspopup="dialog" aria-controls="home-sheet"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>أضف وِرد لشاشتك الرئيسية</button>
+</section>
 <section class="faq wrap" aria-labelledby="faq-title">
   <h2 id="faq-title">أسئلة شائعة</h2>
   <details><summary>هل استخدام وِرد مجاني؟</summary><p>نعم، جميع البطاقات متاحة مجانًا، ويمكنك قراءتها وإضافتها إلى محفظتك دون الحاجة لإنشاء حساب في وِرد.</p></details>
@@ -124,6 +130,18 @@
   <details><summary>كيف أشارك وِرد مع الآخرين؟</summary><p>لمشاركة بطاقة محددة، افتحها واختر اللون ثم اضغط أيقونة المشاركة. ولمشاركة جميع البطاقات، انسخ رابط الموقع وأرسله لمن تحب.</p><button type="button" class="text-button" id="copy-site">نسخ رابط الموقع</button></details>
 </section></main>
 <footer class="site-footer wrap"><div><a class="wordmark" href="./">وِرد</a><p>ذكرٌ يطمئن به قلبك.</p></div><p class="prayer-request">لا تنسوني من دعائكم <span aria-hidden="true">🤍</span></p><small>مصادر الأدعية المأثورة مرفقة ببطاقاتها.</small></footer>
+<dialog id="home-sheet" aria-labelledby="home-heading">
+  <button class="icon-button" id="home-close" type="button" aria-label="إغلاق الشرح" autofocus><svg aria-hidden="true"><use href="#i-close"></use></svg></button>
+  <img src="/apple-touch-icon.png" width="60" height="60" alt="">
+  <h2 id="home-heading">إضافة وِرد للشاشة الرئيسية</h2>
+  <div class="home-devices" role="group" aria-label="اختر جهازك">
+    <button type="button" data-home-device="ios" aria-pressed="true">آيفون</button>
+    <button type="button" data-home-device="android" aria-pressed="false">جلكسي وأندرويد</button>
+  </div>
+  <ol id="home-steps" aria-live="polite"></ol>
+  <button id="home-copy" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></svg><span aria-live="polite">نسخ رابط وِرد</span></button>
+  <input id="home-url" dir="ltr" readonly aria-label="رابط وِرد" hidden>
+</dialog>
 <dialog id="prayer-dialog" aria-labelledby="dialog-title"><div class="prayer-shell"><div class="dialog-top"><div class="dialog-header"><div><span class="eyebrow">لحظة لك</span><h2 id="dialog-title"></h2></div><button type="button" class="icon-button" id="close-dialog" aria-label="إغلاق المعاينة"><svg aria-hidden="true"><use href="#i-close"></use></svg></button></div>
 <div class="reading-toolbar preview-toolbar"><p id="dialog-time" class="dialog-time"></p><button type="button" class="icon-button" id="dialog-favorite" aria-label="إضافة إلى المفضلة" aria-pressed="false"><svg aria-hidden="true"><use href="#i-heart"></use></svg></button><button type="button" class="icon-button" id="share-card" aria-label="مشاركة رابط البطاقة"><svg aria-hidden="true"><use href="#i-share"></use></svg></button></div>
 <div class="view-switch" role="tablist" aria-label="طريقة العرض">
