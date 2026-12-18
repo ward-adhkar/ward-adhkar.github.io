@@ -24,7 +24,8 @@
 <link rel="canonical" href="https://ward-adhkar.github.io/">
 <link rel="preload" href="Tajawal-Medium.ttf" as="font" type="font/ttf" crossorigin><link rel="stylesheet" href="styles.css?v=20261214-1">
 <link rel="stylesheet" href="home.css?v=1">
-<script src="home.js?v=1" defer></script><script src="cards.js?v=20261218-1" defer></script><script src="google-links.js?v=20261216-1" defer></script><script src="app.js?v=20261216-5" defer></script><script src="analytics-config.js?v=20261209-1" defer></script><script src="analytics.js?v=20261218-1" defer></script></head><body>
+<link rel="stylesheet" href="moment.css?v=1">
+<script src="home.js?v=1" defer></script><script src="cards.js?v=20261218-1" defer></script><script src="google-links.js?v=20261216-1" defer></script><script src="app.js?v=20261218-3" defer></script><script src="analytics-config.js?v=20261209-1" defer></script><script src="analytics.js?v=20261218-1" defer></script></head><body>
 <a class="skip-link" href="#cards">انتقل إلى البطاقات</a><svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
 <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></symbol>
 <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></symbol>
@@ -44,10 +45,29 @@
 <header class="site-header wrap"><a class="wordmark" href="./" aria-label="وِرد، الرئيسية">وِرد<span>دعاء يرافق يومك</span></a><a class="quiet-link" href="#how">كيف أحفظ بطاقتي؟</a></header>
 <main><section class="intro wrap" aria-labelledby="page-title"><div class="intro-copy"><span class="eyebrow"><span class="tiny-spark">✦</span> لحظة ذكر، وسط يومك</span><h1 id="page-title">دعاؤك،<br><span>أقرب إليك.</span></h1><p>اختر دعاءً يرافقك، ولونًا يشبهك.<br><span id="device-copy">واحتفظ ببطاقتك على هاتفك.</span></p><a class="primary-link" href="#cards">اختر بطاقتك <svg aria-hidden="true"><use href="#i-arrow"></use></svg></a><div class="intro-note">البطاقات مجانية · قراءة الأدعية دون تسجيل</div></div>
 <div class="hero-art" aria-hidden="true"><div class="hero-card behind-one"></div><div class="hero-card behind-two"></div><div class="hero-card hero-front"><div><span>وِرد</span><svg aria-hidden="true"><use href="#i-sun"></use></svg></div><p>صباحك<br>بداية جديدة.</p><small>ابدأ بذكر الله…<br>واستقبل يومك بأمل.</small></div><span class="hero-caption">رفيقة لحظاتك</span></div></section>
+<section class="wrap" id="moment" aria-labelledby="moment-title" hidden>
+  <svg class="sun" viewBox="0 0 160 160" aria-hidden="true">
+    <g fill="none" stroke="#ffdc93" stroke-width="1.4">
+      <g class="day-art"><path d="M80 8V24" transform="rotate(-90 80 92)"/><path d="M80 8V24" transform="rotate(-80 80 92)"/><path d="M80 8V24" transform="rotate(-70 80 92)"/><path d="M80 8V24" transform="rotate(-60 80 92)"/><path d="M80 8V24" transform="rotate(-50 80 92)"/><path d="M80 8V24" transform="rotate(-40 80 92)"/><path d="M80 8V24" transform="rotate(-30 80 92)"/><path d="M80 8V24" transform="rotate(-20 80 92)"/><path d="M80 8V24" transform="rotate(-10 80 92)"/><path d="M80 8V24" transform="rotate(0 80 92)"/><path d="M80 8V24" transform="rotate(10 80 92)"/><path d="M80 8V24" transform="rotate(20 80 92)"/><path d="M80 8V24" transform="rotate(30 80 92)"/><path d="M80 8V24" transform="rotate(40 80 92)"/><path d="M80 8V24" transform="rotate(50 80 92)"/><path d="M80 8V24" transform="rotate(60 80 92)"/><path d="M80 8V24" transform="rotate(70 80 92)"/><path d="M80 8V24" transform="rotate(80 80 92)"/><path d="M80 8V24" transform="rotate(90 80 92)"/><path d="M25 92a55 55 0 0 1 110 0" fill="#ffda81" fill-opacity=".12"/></g>
+      <g class="night-art"><path d="M87 10a39 39 0 1 0 33 58A43 43 0 0 1 87 10Z" fill="#fff3cf" fill-opacity=".22"/><path d="M114 15v18m-8-9h16m9 14v12m-6-6h12M41 26v10m-5-5h10"/></g>
+      <path d="M0 92H160M16 100H144M32 108H128M44 116H116M61 124H99"/>
+    </g>
+  </svg>
+  <small><svg aria-hidden="true"><use id="moment-icon" href="#i-sun"></use></svg>وِرد اللحظة</small>
+  <h2 id="moment-title"></h2><p id="moment-copy"></p>
+  <button type="button" id="now">اقرأ الدعاء <svg aria-hidden="true"><use href="#i-arrow"></use></svg></button>
+  <button type="button" id="choose">اختر اللون <svg aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+</section>
 <section class="catalogue wrap" id="cards" aria-labelledby="cards-title"><div class="section-heading"><div><span class="eyebrow">١٢ بطاقة، وأربع درجات هادئة</span><h2 id="cards-title">ما الذي يرافقك اليوم؟</h2></div><p id="catalogue-copy">افتح البطاقة واختر اللون الذي يناسبك.</p></div>
+<div id="finder" role="search" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
+  <input id="query" type="search" autocomplete="off" enterkeyhint="search" aria-label="ابحث عن دعاء أو مناسبة" placeholder="ابحث عن دعاء أو مناسبة" aria-controls="prayer-list">
+  <button type="button" id="clear-query" hidden aria-label="مسح البحث"><svg aria-hidden="true"><use href="#i-close"></use></svg></button>
+</div>
+<p id="result" role="status" hidden></p>
 <aside id="google-wallet-note" class="google-wallet-note" hidden><strong>الإضافة من تطبيق Google</strong><p>اختر البطاقة واللون، ثم اضغط زر الإضافة. إذا طُلب منك فتح Safari، فاختر «فتح».</p></aside><div class="catalogue-tools" role="group" aria-label="تصفية البطاقات"><button type="button" class="filter-button active" id="show-all" aria-pressed="true">كل البطاقات <span>١٢</span></button><button type="button" class="filter-button" id="show-favorites" aria-pressed="false"><svg aria-hidden="true"><use href="#i-heart"></use></svg> المفضلة <span id="favorites-count">٠</span></button></div>
 <p id="favorites-empty" class="empty-state" hidden>مفضلتك تبدأ بقلب صغير. اضغط على رمز القلب في أي بطاقة لتجدها هنا.</p>
-<div class="card-grid"><article class="dua-card" id="card-morning" aria-labelledby="title-morning">
+<div class="card-grid" id="prayer-list"><article class="dua-card" id="card-morning" aria-labelledby="title-morning">
       <div class="card-face"><div class="card-top"><span class="mini-brand">وِرد</span><button class="favorite-button" type="button" data-favorite="morning" aria-pressed="false" aria-label="إضافة دعاء الصباح إلى المفضلة"><svg aria-hidden="true"><use href="#i-heart"></use></svg></button></div>
       <button class="card-read" type="button" data-read-card="morning"><span class="card-symbol"><svg aria-hidden="true"><use href="#i-sun"></use></svg></span><span class="card-title" role="heading" aria-level="3" id="title-morning">دعاء الصباح</span><span class="card-subtitle">مع بداية يومك</span><span class="read-hint">اقرأ الدعاء <svg aria-hidden="true"><use href="#i-arrow"></use></svg></span></button></div>
       <div class="card-bottom"><details class="color-picker" data-picker="morning"><summary><span>لون البطاقة</span><span class="chosen-color"><span class="swatch swatch-green" data-selected-swatch="morning"></span><span data-color-name="morning">أخضر</span><svg aria-hidden="true"><use href="#i-chevron"></use></svg></span></summary><div class="color-options"><button type="button" class="color-option" data-color="green" data-card="morning" aria-pressed="true"><span class="swatch swatch-green"></span>أخضر هادئ</button><button type="button" class="color-option" data-color="navy" data-card="morning" aria-pressed="false"><span class="swatch swatch-navy"></span>كحلي</button><button type="button" class="color-option" data-color="mauve" data-card="morning" aria-pressed="false"><span class="swatch swatch-mauve"></span>موف هادئ</button><button type="button" class="color-option" data-color="sand" data-card="morning" aria-pressed="false"><span class="swatch swatch-sand"></span>بيج رملي</button></div></details>
@@ -130,6 +150,20 @@
   <details><summary>كيف أشارك وِرد مع الآخرين؟</summary><p>لمشاركة بطاقة محددة، افتحها واختر اللون ثم اضغط أيقونة المشاركة. ولمشاركة جميع البطاقات، انسخ رابط الموقع وأرسله لمن تحب.</p><button type="button" class="text-button" id="copy-site">نسخ رابط الموقع</button></details>
 </section></main>
 <footer class="site-footer wrap"><div><a class="wordmark" href="./">وِرد</a><p>ذكرٌ يطمئن به قلبك.</p></div><p class="prayer-request">لا تنسوني من دعائكم <span aria-hidden="true">🤍</span></p><small>مصادر الأدعية المأثورة مرفقة ببطاقاتها.</small></footer>
+<dialog id="steps" aria-labelledby="steps-title">
+  <button type="button" class="icon-button" id="dismiss" aria-label="إغلاق الشرح" autofocus><svg aria-hidden="true"><use href="#i-close"></use></svg></button>
+  <div class="handle"></div>
+  <small><svg aria-hidden="true"><use href="#i-wallet"></use></svg><bdi id="guide-platform"></bdi></small>
+  <h2 id="steps-title">كيف أحفظ بطاقتي؟</h2>
+  <ol id="rows">
+    <li><b aria-hidden="true">١</b><div><strong>اختر دعاءك</strong><p>افتح البطاقة اللي تبغى تحفظها.</p></div></li>
+    <li><b aria-hidden="true">٢</b><div><strong>حدّد لونك</strong><p>جرّب الألوان الأربعة وشوف المعاينة.</p></div></li>
+    <li><b aria-hidden="true">٣</b><div><strong id="guide-save"></strong><p id="guide-confirm"></p></div></li>
+    <li><b aria-hidden="true">٤</b><div><strong>افتح بطاقتك</strong><p id="guide-open"></p></div></li>
+  </ol>
+  <aside>تقدر تضيف أكثر من بطاقة، وتختار لكل وحدة لونها.</aside>
+  <button type="button" id="back">اختر بطاقتك <svg aria-hidden="true"><use href="#i-arrow"></use></svg></button>
+</dialog>
 <dialog id="home-sheet" aria-labelledby="home-heading">
   <button class="icon-button" id="home-close" type="button" aria-label="إغلاق الشرح" autofocus><svg aria-hidden="true"><use href="#i-close"></use></svg></button>
   <img src="/apple-touch-icon.png" width="60" height="60" alt="">

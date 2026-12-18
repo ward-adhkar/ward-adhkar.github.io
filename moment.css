@@ -1,0 +1,60 @@
+.site-header{min-height:65px}
+.intro .hero-art,.intro-copy>.eyebrow,.intro-copy>.primary-link,.intro-copy>.intro-note,.intro h1 br{display:none}
+.intro h1 span::before{content:" "}
+.intro{display:block;padding-block:20px 16px}
+.intro h1,.intro h1 span{display:inline;font-size:34px;line-height:1.28;letter-spacing:0}
+.intro-copy>p{font-size:15px;margin:4px 0 0;line-height:1.5}
+#moment .night-art,#moment[data-time="sleep"] .day-art{display:none}
+#moment[data-time="sleep"] .night-art{display:block}
+#moment[data-time="sleep"]{background:linear-gradient(120deg,#243e55,#102e38)}
+#moment[data-time="evening"]{background:radial-gradient(ellipse at 15% 40%,#785b58,transparent 54%),linear-gradient(115deg,#27405a,#173639)}
+#moment[data-time="evening"] .day-art{transform:translateY(18px);clip-path:inset(0 0 53.75% 0)}
+#moment{border-radius:22px;position:relative;overflow:hidden;padding:17px 20px;color:#fffdf1;background:radial-gradient(ellipse at 12% 35%,#40806a,transparent 52%),linear-gradient(115deg,#145747,#103e36)}
+#moment .sun{position:absolute;width:120px;height:105px;left:4px;top:1px;opacity:.74;stroke:none}
+#moment small,#steps small{color:#fae3b4;display:flex;align-items:center;gap:7px;font-size:15px}
+#moment small svg{width:19px}
+#moment h2{font-size:29px;line-height:1.35;margin:8px 0 0}
+#moment p{margin:2px 0 14px;font-size:15px}
+#moment button,#back{display:inline-flex;align-items:center;justify-content:center;gap:12px;border:0;color:#164939;background:#fffae9;padding:9px 17px;border-radius:13px;font-size:15px;min-height:43px}
+#moment #choose{background:none;color:white}
+#moment button svg,#back svg{width:17px}
+#cards{padding-top:21px}#cards h2{font-size:23px;margin:0 0 9px}
+#finder{border:1px solid #cedcd1;border-radius:15px;display:flex;align-items:center;gap:10px;background:#fffefa;padding:0 13px;color:#446456;height:49px}
+#finder input{width:100%;flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;color:var(--ink);font-size:16px}
+#finder button{background:none;border:0;color:var(--green);padding:4px}
+#finder button svg{display:block}
+#cards .section-heading{margin-bottom:9px}#finder{margin-bottom:12px}
+.catalogue-tools{margin-bottom:13px}
+#result{margin:10px 0 15px;color:#486457;font-size:16px}
+#steps{border:0;width:100%;max-width:100%;inset:0;margin:auto auto 0;border-radius:26px 26px 0 0;padding:12px 23px 27px;background:var(--white);max-height:95vh}
+#steps::backdrop{background:#06251e80;backdrop-filter:blur(2px)}
+.handle{width:40px;height:4px;margin:0 auto 17px;border-radius:10px;background:#d5dfd6}
+#dismiss{position:absolute;left:20px;top:25px}
+#steps small{color:#437461;font-family:Arial;direction:ltr;justify-content:flex-end;font-size:14px}
+#steps h2{font-size:26px;margin:8px 0}
+#rows>li{display:flex;gap:12px;align-items:start;padding:12px 0}
+#rows>li+li{border-top:1px solid #e5ece6}
+#rows b{background:#e3eee5;border-radius:50%;width:33px;height:33px;display:grid;place-items:center;flex-shrink:0;color:var(--green)}
+#rows strong{font-size:18px}#rows p{font-size:15px;color:var(--muted);margin:1px 0;line-height:1.55}
+#steps aside{color:#35594e;background:#edf4ec;border-radius:13px;padding:10px 14px;font-size:15px;margin:6px 0 16px}
+#back{width:100%;font-size:17px;background:var(--green);color:white;min-height:49px}
+@media(max-width:365px){#moment .sun{width:104px;top:0}#moment{padding:14px}#moment button{padding-inline:10px}}
+
+#finder:focus-within{border-color:#327864;box-shadow:0 0 0 2px #32786426}
+#finder input::-webkit-search-cancel-button{display:none}
+#clear-query{min-height:44px;min-width:40px}
+#rows{list-style:none;margin:0;padding:0}
+#steps{max-width:480px;overflow-y:auto;padding-bottom:calc(24px + env(safe-area-inset-bottom));max-height:90dvh}
+#steps::backdrop{background-color:#082b2477}
+#steps[open]{animation:home-up .2s ease-out}
+@media(prefers-reduced-motion:reduce){#steps[open]{animation:none}}
+@media(min-width:650px){
+ .intro{padding-block:32px}.intro h1,.intro h1 span{font-size:48px}.intro-copy>p{font-size:19px}
+ #moment{padding:26px 32px}#moment .sun{width:235px;height:200px;left:6%}
+ #moment h2{font-size:34px}#moment p{font-size:18px}
+ #cards{padding-top:32px}#cards h2{font-size:28px}
+ #steps{margin:auto;border-radius:26px}
+}
+@media(max-width:365px){#moment .sun{width:91px;height:86px}#moment h2{font-size:25px}#moment p{font-size:14px}}
+@media(max-width:440px){#moment p{position:relative}}
+#moment button{position:relative}

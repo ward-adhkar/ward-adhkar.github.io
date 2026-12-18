@@ -109,15 +109,79 @@
   function favoriteLabel(card) {
     return (favorites.has(card.id) ? 'إزالة ' : 'إضافة ') + card.title + (favorites.has(card.id) ? ' من المفضلة' : ' إلى المفضلة');
   }
+  // Keep the suggestion local to this device. No timezone or location is sent.
+  function updateMoment() {
+    const hour = new Date().getHours();
+    const id = hour < 5 || hour >= 22 ? 'sleep' : hour >= 17 ? 'evening' : 'morning';
+    const card = byId.get(id);
+    if (!card || $('moment').dataset.time === id) return;
+    $('moment').dataset.time = id;
+    $('moment-title').textContent = card.title;
+    $('moment-copy').textContent = card.encouragement.value;
+    $('moment-icon').setAttribute('href', id === 'morning' ? '#i-sun' : '#i-moon');
+    $('now').dataset.readCard = id;
+    $('moment').hidden = false;
+  }
+  let momentTimer;
+  function scheduleMoment() {
+    clearTimeout(momentTimer);
+    updateMoment();
+    if (document.hidden) return;
+    momentTimer = setTimeout(scheduleMoment, 60000 - Date.now() % 60000 + 30);
+  }
+  window.addEventListener('pageshow', scheduleMoment);
+  window.addEventListener('focus', scheduleMoment);
+  document.addEventListener('visibilitychange', scheduleMoment);
+  $('choose').addEventListener('click', () => openPrayer($('moment').dataset.time, $('choose')));
+
+  const keywords = {
+    morning: 'صباح فجر بداية اليوم', evening: 'مساء مغرب غروب',
+    sleep: 'نوم ليل قبل المنام', exam: 'اختبار اختبارات الامتحان امتحانات اختباراتي',
+    study: 'المذاكرة دراسة اختبار اختبارات امتحان امتحانات دروس',
+    travel: 'سفر رحلة طائرة مسافر', worry: 'قلق حزن كرب ضيق توتر هم',
+    protection: 'حماية تحصين حفظ', prayer: 'بعد الصلاة صلاه صلوات',
+    leaving: 'خروج بيت المنزل', deceased: 'ميت للمتوفى متوفي وفاة للميتة',
+    kursi: 'الكرسي البقرة'
+  };
+  const normalize = text => text.normalize('NFKD').replace(/[\u0640\u064b-\u065f\u0670]/g, '')
+    .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').trim();
+  const index = new Map(cards.map(card => [card.id, normalize([card.title, keywords[card.id],
+    ...card.paragraphs.map(p => typeof p === 'string' ? p : p.note ? '' : p.text)].join(' '))]));
+  $('finder').hidden = false;
+  $('query').addEventListener('input', syncFavorites);
+  $('query').addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      $('query').blur();
+      $('cards').scrollIntoView({block:'start'});
+    }
+  });
+  $('clear-query').addEventListener('click', () => {
+    $('query').value = '';
+    syncFavorites();
+    $('query').focus();
+  });
   function syncFavorites() {
+    const query = normalize($('query').value);
+    const words = query.split(/\s+/);
+    let matches = 0;
     for (const card of cards) {
       const button = document.querySelector(`[data-favorite="${card.id}"]`);
       button.setAttribute('aria-pressed', String(favorites.has(card.id)));
       button.setAttribute('aria-label', favoriteLabel(card));
-      $('card-' + card.id).hidden = favoritesOnly && !favorites.has(card.id);
+      const show = query ? words.every(word => index.get(card.id).includes(word))
+        : !favoritesOnly || favorites.has(card.id);
+      $('card-' + card.id).hidden = !show;
+      if (show) matches++;
     }
     $('favorites-count').textContent = favorites.size.toLocaleString('ar-SA');
-    $('favorites-empty').hidden = !favoritesOnly || favorites.size > 0;
+    $('favorites-empty').hidden = !!query || !favoritesOnly || favorites.size > 0;
+    $('clear-query').hidden = !$('query').value;
+    document.querySelector('.catalogue-tools').hidden = !!query;
+    $('result').hidden = !query;
+    $('result').textContent = !query ? '' : matches === 2 ? 'بطاقتان تناسبان بحثك'
+      : matches ? 'نتائج البحث (' + matches.toLocaleString('ar-SA') + ')' : 'ما لقينا بطاقة. جرّب كلمة مثل «الصباح» أو «السفر».';
+
     if (current) {
       $('dialog-favorite').setAttribute('aria-pressed', String(favorites.has(current.id)));
       $('dialog-favorite').setAttribute('aria-label', favoriteLabel(current));
@@ -311,7 +375,7 @@
       return button;
     }));
     $('tab-read').textContent = id === 'kursi' ? 'قراءة الآية' : id === 'prayer' ? 'قراءة الأذكار' : 'قراءة الدعاء';
-    selectView(false);
+    selectView(button === $('now'));
     dialog.querySelector('.source-details').open = false;
     syncColor(id); syncFavorites(); syncSize();
     openDialog(dialog); dialog.scrollTop = 0; $('dialog-body').scrollTop = 0;
@@ -342,7 +406,7 @@
     if (!byId.has(id)) return;
     const color = url.searchParams.get('color');
     if (byColor.has(color)) { choices[id] = color; persist(); syncColor(id); }
-    openPrayer(id, document.querySelector(`[data-read-card="${id}"]`));
+    openPrayer(id, document.querySelector(`.card-grid [data-read-card="${id}"]`));
   }
   document.addEventListener('click', event => {
     const target = event.target;
@@ -375,9 +439,9 @@
     const url = new URL(location.href);
     if (url.searchParams.has('card')) { url.searchParams.delete('card'); url.searchParams.delete('color'); if (url.searchParams.get('from') === 'x') url.searchParams.delete('from'); history.replaceState(null, '', url); }
     if (trigger && !trigger.closest('[hidden]')) trigger.focus({ preventScroll: true });
-    else $('show-favorites').focus({ preventScroll: true });
+    else ($('query').value ? $('query') : $('show-favorites')).focus({ preventScroll: true });
   });
-  for (const element of [dialog, $('share-dialog'), walletRoute]) element.addEventListener('click', event => {
+  for (const element of [dialog, $('share-dialog'), walletRoute, $('steps')]) element.addEventListener('click', event => {
     if (event.target !== element) return;
     const box = element.getBoundingClientRect();
     if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) closeDialog(element);
@@ -408,6 +472,44 @@
   $('dialog-help').addEventListener('click', event => {
     if (current && openWalletRoute(current.id, $('dialog-help'))) event.preventDefault();
   });
+  const steps = $('steps');
+  const howLink = document.querySelector('.site-header a[href="#how"]');
+  if (steps.showModal) {
+    const wallet = google ? 'Google Wallet' : isIOS ? 'Apple Wallet' : '';
+    $('guide-platform').textContent = wallet || (isImageDevice ? 'حفظ كصورة' : 'الحفظ على الجوال');
+    $('guide-save').textContent = saveTitle.textContent;
+    $('guide-confirm').textContent = google ? 'اضغط زر الإضافة، واختر حسابك إذا طُلب منك، ثم أكّد الإضافة.'
+      : guided ? 'اضغط زر الإضافة، وأكمل في Safari، ثم اختر «إضافة».'
+      : isIOS ? 'اضغط زر الإضافة، ثم اختر «إضافة» في المعاينة.' : saveCopy.textContent;
+    $('guide-open').textContent = google ? 'افتح Google Wallet واختر بطاقة وِرد.'
+      : isIOS ? 'افتح تطبيق «المحفظة» واختر بطاقة وِرد.'
+      : isImageDevice ? 'تلقاها في التنزيلات أو معرض الصور.' : 'افتح وِرد من جوالك لإضافة البطاقة للمحفظة.';
+    const showSteps = () => {
+      openDialog(steps);
+      steps.scrollTop = 0;
+      document.documentElement.classList.add('home-lock');
+    };
+    howLink.setAttribute('aria-haspopup', 'dialog');
+    howLink.addEventListener('click', event => { event.preventDefault(); showSteps(); });
+    $('how').hidden = true;
+    if (isImageDevice && !google) steps.querySelector('aside').textContent = 'تقدر تحفظ أكثر من بطاقة بالألوان اللي تعجبك.';
+    $('dismiss').onclick = () => closeDialog(steps);
+    steps.addEventListener('close', () => document.documentElement.classList.remove('home-lock'));
+    $('back').onclick = () => {
+      closeDialog(steps);
+      $('cards-title').tabIndex = -1;
+      $('cards-title').focus({preventScroll:true});
+      $('cards').scrollIntoView();
+    };
+    window.addEventListener('hashchange', () => { if (location.hash === '#how') showSteps(); });
+    if (location.hash === '#how' && !location.search.includes('card=')) showSteps();
+  }
+  document.querySelector('.intro-copy > p').textContent = isImageDevice && !google
+    ? 'بطاقات أدعية وأذكار مجانية تحفظها على جوّالك.' : 'بطاقات أدعية وأذكار مجانية في محفظة جوّالك.';
+  $('cards-title').textContent = 'اختر بطاقتك';
+  $('catalogue-copy').hidden = true;
+  document.querySelector('#cards .eyebrow').hidden = true;
+  scheduleMoment();
   window.addEventListener('popstate', handleRoute);
   cards.forEach(card => syncColor(card.id)); syncFavorites(); syncSize(); handleRoute();
 })();
