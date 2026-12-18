@@ -28,7 +28,14 @@
   const isXApp = isIOS && /\b(?:Twitter(?: for (?:iPhone|iPad))?|TwitterAndroid|TwitteriOS|TwitterApp|X(?:iOS|App))\b|\bX\/\d/i.test(userAgent);
   let xReferral = new URL(location.href).searchParams.get('from') === 'x';
   try { xReferral = xReferral || /(^|\.)(?:t\.co|twitter\.com|x\.com)$/i.test(new URL(document.referrer).hostname); } catch (_) {}
-  const guided = isGoogleApp || isXApp;
+  // LinkedIn on iOS may render a pkpass archive as plain text.
+  let linkedInSource = /linkedin|liapp\//i.test(userAgent) || new URL(location.href).searchParams.get('from') === 'linkedin';
+  try { linkedInSource = linkedInSource || /(^|\.)(linkedin\.com|lnkd\.in)$/i.test(new URL(document.referrer).hostname); } catch (_) {}
+  const embeddedIOS = isIOS && /AppleWebKit/i.test(userAgent) &&
+    !/Safari\/|CriOS\/|FxiOS\/|EdgiOS\/|OPiOS\//i.test(userAgent) &&
+    !navigator.standalone && !matchMedia('(display-mode: standalone)').matches;
+  const useSafariHelp = isIOS && !isGoogleApp && !isXApp && (linkedInSource || embeddedIOS);
+  const guided = isGoogleApp || isXApp || useSafariHelp;
   const walletRoute = $('wallet-route-dialog');
   let walletRouteTrigger = null;
   const guide = $('google-wallet-note');
@@ -38,6 +45,15 @@
     guide.querySelector('p').textContent = isXApp
       ? 'اختر البطاقة واللون، ثم اضغط على زر الإضافة لإكمالها في Safari.'
       : 'إذا بدأ تنزيل ملف، فافتح البطاقة في وِرد واضغط «لم تظهر معاينة البطاقة؟» لفتحها في Safari.';
+  }
+  if (useSafariHelp) {
+    guide.querySelector('strong').textContent = 'أكمل الإضافة في Safari';
+    guide.querySelector('p').textContent = 'اختر بطاقتك ولونها، ثم اضغط زر الإضافة واختر «فتح البطاقة في Safari».';
+    walletRoute.querySelector('.route-other').hidden = true;
+    walletRoute.querySelector('.route-intro').textContent = 'افتح البطاقة في Safari، ثم اضغط «إضافة».';
+    $('wallet-route-title').textContent = 'إضافة البطاقة';
+    walletRoute.querySelector('.route-hint').hidden = true;
+    walletRoute.querySelector('.route-copy-box p').hidden = true;
   }
   const google = isImageDevice && !/HarmonyOS|OpenHarmony|HUAWEI|HuaweiBrowser|HMSCore/i.test(userAgent)
     && cards.every(card => palette.every(color => window.WARD_GOOGLE_LINKS?.[card.id]?.[color.id]?.startsWith('https://pay.google.com/gp/v/save/')));
@@ -231,7 +247,7 @@
       outerLink.download = file;
       outerLink.setAttribute('aria-label', 'حفظ ' + card.title + ' كصورة باللون ' + color.name);
     } else {
-      outerLink.href = card.variants[color.id];
+      outerLink.href = useSafariHelp ? '#wallet-route-dialog' : card.variants[color.id];
       outerLink.setAttribute('aria-label', `إضافة ${card.title} إلى Apple Wallet باللون ${color.name}`);
     }
     const swatch = document.querySelector(`[data-selected-swatch="${id}"]`);
@@ -319,7 +335,7 @@
     $('wallet-route-url').value = url.href;
     $('wallet-route-safari').href = url.href.replace(/^https:/, 'x-safari-https:');
     $('wallet-route-safari').hidden = !isIOS;
-    $('wallet-route-direct').href = url.href;
+    if (!useSafariHelp) $('wallet-route-direct').href = url.href;
     $('wallet-route-direct').dataset.walletCard = id;
     $('wallet-route-status').textContent = '';
     openDialog(walletRoute);
@@ -437,7 +453,7 @@
   dialog.addEventListener('close', () => {
     current = null;
     const url = new URL(location.href);
-    if (url.searchParams.has('card')) { url.searchParams.delete('card'); url.searchParams.delete('color'); if (url.searchParams.get('from') === 'x') url.searchParams.delete('from'); history.replaceState(null, '', url); }
+    if (url.searchParams.has('card')) { url.searchParams.delete('card'); url.searchParams.delete('color'); if (['x', 'linkedin'].includes(url.searchParams.get('from'))) url.searchParams.delete('from'); history.replaceState(null, '', url); }
     if (trigger && !trigger.closest('[hidden]')) trigger.focus({ preventScroll: true });
     else ($('query').value ? $('query') : $('show-favorites')).focus({ preventScroll: true });
   });

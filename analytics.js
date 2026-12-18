@@ -43,6 +43,10 @@
     }
     const wallet = target.closest('a.wallet-button');
     if (wallet) {
+      if (wallet.getAttribute('href') === '#wallet-route-dialog' && cards.has(wallet.dataset.walletCard)) {
+        action(wallet.dataset.walletCard, 'wallet');
+        return;
+      }
       try {
         const url = new URL(wallet.getAttribute('href'), location.href);
         if (url.origin !== location.origin) return;
