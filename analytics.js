@@ -7,24 +7,31 @@
   if (endpoint.protocol !== 'https:' || !/^[a-z0-9][a-z0-9-]*\.goatcounter\.com$/.test(endpoint.hostname) || endpoint.pathname !== '/count' || endpoint.search || endpoint.hash || endpoint.port || endpoint.username || endpoint.password) return;
   const cards = new Map((window.WARD_CARDS || []).map(card => [card.id, card]));
   if (!cards.size) return;
+  const colors = new Map((window.WARD_PALETTE || []).map(color => [color.id, color]));
   const pending = [];
   let ready = false;
   let failed = false;
   window.goatcounter = { no_onload: true, no_events: true, endpoint: endpoint.href, path: '/', title: 'وِرد — الموقع', referrer: '' };
   function record(event) {
     if (failed) return;
-    if (!ready) { if (pending.length < 32) pending.push(event); return; }
+    if (!ready) { if (pending.length < 64) pending.push(event); return; }
     try {
       if (typeof window.goatcounter.count !== 'function' || window.goatcounter.filter()) return;
       window.goatcounter.count(event);
     } catch (_) { /* Counting must never interrupt reading or a Wallet download. */ }
   }
-  function action(id, kind) {
+  function action(id, kind, colorId) {
     const card = cards.get(id);
     if (!card) return;
     if (kind === 'wallet') {
       record({ path: 'wallet-request-visitors', title: 'زوار طلبوا إضافة بطاقة — تقديري', event: true, no_session: false, referrer: '' });
       record({ path: 'wallet-request-' + id, title: 'طلبات إضافة — ' + card.title, event: true, no_session: true, referrer: '' });
+      // Separate breakdowns of the same click. Never send a pass URL or Google save token.
+      const color = colors.get(colorId);
+      if (color) {
+        record({ path: 'wallet-color-' + color.id, title: 'لون البطاقة عند الإضافة — ' + color.name, event: true, no_session: true, referrer: '' });
+        record({ path: 'wallet-variant-' + id + '-' + color.id, title: card.title + ' — ' + color.name, event: true, no_session: true, referrer: '' });
+      }
     } else {
       record({ path: 'read-' + id, title: 'قراءة — ' + card.title, event: true, no_session: true, referrer: '' });
     }
@@ -38,20 +45,27 @@
     }
     const google = target.closest('a[data-google-card]');
     if (google && cards.has(google.dataset.googleCard) && google.href.startsWith('https://pay.google.com/gp/v/save/')) {
-      action(google.dataset.googleCard, 'wallet');
+      const id = google.dataset.googleCard;
+      const colorId = Array.from(colors.keys()).find(key => window.WARD_GOOGLE_LINKS?.[id]?.[key] === google.href);
+      action(id, 'wallet', colorId);
       return;
     }
     const wallet = target.closest('a.wallet-button');
     if (wallet) {
-      if (wallet.getAttribute('href') === '#wallet-route-dialog' && cards.has(wallet.dataset.walletCard)) {
-        action(wallet.dataset.walletCard, 'wallet');
+      if (wallet.hash === '#wallet-route-dialog' && cards.has(wallet.dataset.walletCard)) {
+        const id = wallet.dataset.walletCard;
+        const selected = document.querySelector('[data-card="' + id + '"][data-color][aria-pressed="true"]');
+        action(id, 'wallet', selected?.dataset.color);
         return;
       }
       try {
         const url = new URL(wallet.getAttribute('href'), location.href);
         if (url.origin !== location.origin) return;
         const card = Array.from(cards.values()).find(item => [item.pass, ...Object.values(item.variants || {})].filter(Boolean).some(path => new URL(path, location.href).pathname === url.pathname));
-        if (card) action(card.id, 'wallet');
+        if (card) {
+          const colorId = Array.from(colors.keys()).find(key => card.variants?.[key] && new URL(card.variants[key], location.href).pathname === url.pathname);
+          action(card.id, 'wallet', colorId);
+        }
       } catch (_) { /* A malformed URL must not affect the original link. */ }
       return;
     }
